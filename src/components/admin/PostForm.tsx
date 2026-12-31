@@ -123,7 +123,7 @@ export function PostForm({
                 id="categoryId"
                 name="categoryId"
                 defaultValue={initialValues?.categoryId ?? ""}
-                className="w-full px-3 py-2 border border-neutral-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0047AB]"
+                className="w-full px-3 py-2 text-neutral-900 border border-neutral-300 rounded-md bg-white focus:outline-none focus:ring-2 focus:ring-[#0047AB]"
               >
                 <option value="">Uncategorized</option>
                 {categories.map((cat) => (
@@ -132,6 +132,11 @@ export function PostForm({
                   </option>
                 ))}
               </select>
+              <input
+                name="newCategoryName"
+                placeholder="Or type a new category (admin)"
+                className="mt-2 w-full px-3 py-1.5 text-xs text-neutral-900 bg-white border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0047AB]"
+              />
             </div>
 
             <label className="flex items-center gap-2 text-sm text-neutral-800 cursor-pointer">
@@ -183,11 +188,11 @@ export function PostForm({
             <CoverImageUpload initialUrl={initialValues?.coverImageUrl} />
           </div>
 
-          {tags.length > 0 && (
-            <div className="p-4 border border-neutral-200 rounded-md bg-white space-y-3">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-700 border-b border-neutral-100 pb-2">
-                Tags
-              </h3>
+          <div className="p-4 border border-neutral-200 rounded-md bg-white space-y-3">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-700 border-b border-neutral-100 pb-2">
+              Tags
+            </h3>
+            {tags.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {tags.map((tag) => (
                   <label
@@ -205,8 +210,13 @@ export function PostForm({
                   </label>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+            <input
+              name="newTags"
+              placeholder="Add new tags (comma-separated, e.g. Abuja, Youth)"
+              className="w-full px-3 py-1.5 text-xs text-neutral-900 bg-white border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0047AB]"
+            />
+          </div>
         </div>
       </div>
     </form>

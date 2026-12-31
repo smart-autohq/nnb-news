@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { del } from "@vercel/blob";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/db";
@@ -41,6 +41,76 @@ async function deleteBlobIfManaged(url?: string | null) {
   }
 }
 
+async function resolveInlineCategory(
+  formData: FormData,
+  fallbackCategoryId: string | undefined,
+  role: "admin" | "editor"
+): Promise<string | null> {
+  const newCategoryName = String(formData.get("newCategoryName") ?? "").trim();
+  if (!newCategoryName || role !== "admin") {
+    return fallbackCategoryId || null;
+  }
+
+  const slug = slugify(newCategoryName);
+  if (!slug) return fallbackCategoryId || null;
+
+  await db
+    .insert(categories)
+    .values({ name: newCategoryName, slug })
+    .onConflictDoNothing({ target: categories.slug });
+
+  const [cat] = await db
+    .select({ id: categories.id })
+    .from(categories)
+    .where(eq(categories.slug, slug))
+    .limit(1);
+
+  return cat?.id ?? (fallbackCategoryId || null);
+}
+
+async function resolveInlineTagIds(formData: FormData): Promise<string[]> {
+  const existingIds = formData
+    .getAll("tagIds")
+    .map(String)
+    .filter((id) => id.length > 0);
+
+  const rawNewTags = String(formData.get("newTags") ?? "");
+  const newTagNames = rawNewTags
+    .split(",")
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2)
+    .slice(0, 15);
+
+  if (newTagNames.length === 0) {
+    return Array.from(new Set(existingIds));
+  }
+
+  const newTagRows = newTagNames
+    .map((name) => ({ name, slug: slugify(name) }))
+    .filter((t) => t.slug.length > 0);
+
+  if (newTagRows.length > 0) {
+    await db
+      .insert(tags)
+      .values(newTagRows)
+      .onConflictDoNothing({ target: tags.slug });
+
+    const createdTags = await db
+      .select({ id: tags.id })
+      .from(tags)
+      .where(
+        inArray(
+          tags.slug,
+          newTagRows.map((t) => t.slug)
+        )
+      );
+
+    existingIds.push(...createdTags.map((t) => t.id));
+  }
+
+  return Array.from(new Set(existingIds));
+}
+
 export async function logoutAction() {
   await signOut({ redirectTo: "/admin/login" });
 }
@@ -74,6 +144,12 @@ export async function createPostAction(formData: FormData) {
     finalSlug = `${baseSlug}-${Date.now().toString(36)}`;
   }
 
+  const categoryId = await resolveInlineCategory(
+    formData,
+    parsed.data.categoryId,
+    user.role
+  );
+
   const now = new Date();
   const [inserted] = await db
     .insert(posts)
@@ -83,7 +159,7 @@ export async function createPostAction(formData: FormData) {
       summary: parsed.data.summary,
       body: sanitizePostHtml(parsed.data.body),
       coverImageUrl: parsed.data.coverImageUrl || null,
-      categoryId: parsed.data.categoryId || null,
+      categoryId,
       authorId: user.id,
       status: parsed.data.status,
       featured: parsed.data.featured,
@@ -93,10 +169,7 @@ export async function createPostAction(formData: FormData) {
     })
     .returning({ id: posts.id });
 
-  const tagIds = formData
-    .getAll("tagIds")
-    .map(String)
-    .filter((id) => id.length > 0);
+  const tagIds = await resolveInlineTagIds(formData);
   if (inserted && tagIds.length > 0) {
     await db
       .insert(postTags)
@@ -110,7 +183,7 @@ export async function createPostAction(formData: FormData) {
 }
 
 export async function updatePostAction(postId: string, formData: FormData) {
-  await requireSession();
+  const { user } = await requireSession();
 
   const parsed = postSchema.safeParse({
     title: formData.get("title"),
@@ -157,6 +230,12 @@ export async function updatePostAction(postId: string, formData: FormData) {
       ? existing.publishedAt ?? now
       : null;
 
+  const categoryId = await resolveInlineCategory(
+    formData,
+    parsed.data.categoryId,
+    user.role
+  );
+
   await db
     .update(posts)
     .set({
@@ -165,7 +244,7 @@ export async function updatePostAction(postId: string, formData: FormData) {
       summary: parsed.data.summary,
       body: sanitizePostHtml(parsed.data.body),
       coverImageUrl: parsed.data.coverImageUrl || null,
-      categoryId: parsed.data.categoryId || null,
+      categoryId,
       status: parsed.data.status,
       featured: parsed.data.featured,
       publishedAt: nextPublishedAt,
@@ -173,10 +252,7 @@ export async function updatePostAction(postId: string, formData: FormData) {
     })
     .where(eq(posts.id, postId));
 
-  const tagIds = formData
-    .getAll("tagIds")
-    .map(String)
-    .filter((id) => id.length > 0);
+  const tagIds = await resolveInlineTagIds(formData);
   await db.delete(postTags).where(eq(postTags.postId, postId));
   if (tagIds.length > 0) {
     await db
