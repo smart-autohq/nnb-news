@@ -9,6 +9,8 @@ type Props = {
   name?: string;
 };
 
+const UPLOAD_TIMEOUT_MS = 30_000;
+
 export function CoverImageUpload({
   initialUrl = "",
   name = "coverImageUrl",
@@ -24,19 +26,41 @@ export function CoverImageUpload({
     setError(null);
     setUploading(true);
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => {
+      controller.abort();
+    }, UPLOAD_TIMEOUT_MS);
+
     try {
       const blob = await upload(`covers/${Date.now()}-${file.name}`, file, {
         access: "public",
         handleUploadUrl: "/api/upload",
+        abortSignal: controller.signal,
       });
       setUrl(blob.url);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Upload failed. Check BLOB_READ_WRITE_TOKEN in .env.local."
-      );
+      console.error("Cover image upload failed:", err);
+
+      if (controller.signal.aborted) {
+        setError(
+          "Upload timed out after 30 seconds. Check your internet connection or Vercel Blob store configuration."
+        );
+      } else if (err instanceof Error) {
+        const msg = err.message || "";
+        if (msg.toLowerCase().includes("cors") || msg.toLowerCase().includes("failed to fetch")) {
+          setError(
+            "Upload blocked by network/CORS error. Confirm your Vercel Blob store is set to Public (matching access: 'public') and BLOB_READ_WRITE_TOKEN is set in Vercel."
+          );
+        } else {
+          setError(msg);
+        }
+      } else {
+        setError(
+          "Upload failed. Check BLOB_READ_WRITE_TOKEN and ensure your Vercel Blob store is Public."
+        );
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setUploading(false);
       e.target.value = "";
     }
