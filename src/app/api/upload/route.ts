@@ -34,9 +34,6 @@ export async function POST(request: Request): Promise<NextResponse> {
           }),
         };
       },
-      onUploadCompleted: async () => {
-        // URL is saved to posts.cover_image_url when the post form is submitted.
-      },
     });
 
     return NextResponse.json(jsonResponse);
