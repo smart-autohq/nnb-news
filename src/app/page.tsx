@@ -36,7 +36,7 @@ export default async function HomePage() {
     <div className="min-h-screen flex flex-col bg-white text-neutral-900">
       <SiteHeader />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-8 space-y-12">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-10 sm:space-y-12">
         {hero ? (
           <section aria-label="Featured story">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center border-b border-neutral-200 pb-10">
@@ -75,7 +75,7 @@ export default async function HomePage() {
                   )}
                 </div>
 
-                <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-950 leading-tight">
+                <h1 className="text-2xl sm:text-4xl font-extrabold text-neutral-950 leading-tight">
                   <Link
                     href={`/news/${hero.slug}`}
                     className="hover:text-[#C40000] transition-colors"

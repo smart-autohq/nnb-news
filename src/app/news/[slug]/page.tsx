@@ -140,7 +140,7 @@ export default async function ArticlePage({
     <div className="min-h-screen flex flex-col bg-white text-neutral-900">
       <SiteHeader activeSlug={post.categorySlug ?? undefined} />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-10">
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8 sm:space-y-10">
         <article className="space-y-6">
           <div className="space-y-3">
             {post.categoryName && post.categorySlug && (
@@ -152,7 +152,7 @@ export default async function ArticlePage({
               </Link>
             )}
 
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-950 leading-tight">
+            <h1 className="text-2xl sm:text-4xl font-extrabold text-neutral-950 leading-tight">
               {post.title}
             </h1>
 

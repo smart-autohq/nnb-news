@@ -15,7 +15,7 @@ export default function AboutPage() {
     <div className="min-h-screen flex flex-col bg-white text-neutral-900">
       <SiteHeader activeSlug="__about__" />
 
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-10 space-y-6">
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
         <div className="flex items-center gap-3 border-b-2 border-[#C40000] pb-3">
           <span className="w-2.5 h-7 bg-[#C40000] inline-block" />
           <h1 className="text-3xl font-extrabold uppercase tracking-tight text-neutral-950">
