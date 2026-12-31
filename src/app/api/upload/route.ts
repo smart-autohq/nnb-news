@@ -34,9 +34,9 @@ export async function POST(request: Request): Promise<NextResponse> {
             "image/jpeg",
             "image/png",
             "image/webp",
-            "image/gif",
           ],
           maximumSizeInBytes: 10 * 1024 * 1024, // 10MB
+          addRandomSuffix: true,
           tokenPayload: JSON.stringify({
             userId: current.user.id,
           }),

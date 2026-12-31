@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { del } from "@vercel/blob";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
@@ -29,6 +30,16 @@ const postSchema = z.object({
   status: z.enum(["draft", "published"]).default("draft"),
   featured: z.boolean().default(false),
 });
+
+async function deleteBlobIfManaged(url?: string | null) {
+  if (!url || !process.env.BLOB_READ_WRITE_TOKEN) return;
+  if (!url.includes(".public.blob.vercel-storage.com")) return;
+  try {
+    await del(url);
+  } catch (err) {
+    console.error("Failed to delete old Vercel Blob:", err);
+  }
+}
 
 export async function logoutAction() {
   await signOut({ redirectTo: "/admin/login" });
@@ -117,13 +128,23 @@ export async function updatePostAction(postId: string, formData: FormData) {
   }
 
   const [existing] = await db
-    .select({ id: posts.id, slug: posts.slug, publishedAt: posts.publishedAt })
+    .select({
+      id: posts.id,
+      slug: posts.slug,
+      publishedAt: posts.publishedAt,
+      coverImageUrl: posts.coverImageUrl,
+    })
     .from(posts)
     .where(eq(posts.id, postId))
     .limit(1);
 
   if (!existing) {
     throw new Error("Post not found");
+  }
+
+  const nextCoverImageUrl = parsed.data.coverImageUrl || null;
+  if (existing.coverImageUrl && existing.coverImageUrl !== nextCoverImageUrl) {
+    await deleteBlobIfManaged(existing.coverImageUrl);
   }
 
   const newSlug = parsed.data.slug
@@ -191,7 +212,14 @@ export async function togglePostStatusAction(
 
 export async function deletePostAction(postId: string) {
   await requireSession();
+  const [existing] = await db
+    .select({ coverImageUrl: posts.coverImageUrl })
+    .from(posts)
+    .where(eq(posts.id, postId))
+    .limit(1);
+
   await db.delete(posts).where(eq(posts.id, postId));
+  await deleteBlobIfManaged(existing?.coverImageUrl);
   revalidatePath("/admin");
   revalidatePath("/");
 }
