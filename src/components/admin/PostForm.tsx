@@ -9,6 +9,11 @@ type CategoryOption = {
   name: string;
 };
 
+type TagOption = {
+  id: string;
+  name: string;
+};
+
 type PostValues = {
   title?: string;
   slug?: string;
@@ -16,12 +21,14 @@ type PostValues = {
   body?: string;
   coverImageUrl?: string | null;
   categoryId?: string | null;
+  tagIds?: string[];
   status?: "draft" | "published";
   featured?: boolean;
 };
 
 type Props = {
   categories: CategoryOption[];
+  tags?: TagOption[];
   initialValues?: PostValues;
   action: (formData: FormData) => Promise<void>;
   submitLabel: string;
@@ -29,10 +36,12 @@ type Props = {
 
 export function PostForm({
   categories,
+  tags = [],
   initialValues,
   action,
   submitLabel,
 }: Props) {
+  const selectedTagIds = new Set(initialValues?.tagIds ?? []);
   return (
     <form action={action} className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -173,6 +182,31 @@ export function PostForm({
             </h3>
             <CoverImageUpload initialUrl={initialValues?.coverImageUrl} />
           </div>
+
+          {tags.length > 0 && (
+            <div className="p-4 border border-neutral-200 rounded-md bg-white space-y-3">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-700 border-b border-neutral-100 pb-2">
+                Tags
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {tags.map((tag) => (
+                  <label
+                    key={tag.id}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-neutral-300 text-xs font-medium text-neutral-800 hover:bg-neutral-50 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      name="tagIds"
+                      value={tag.id}
+                      defaultChecked={selectedTagIds.has(tag.id)}
+                      className="accent-[#0047AB]"
+                    />
+                    {tag.name}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </form>

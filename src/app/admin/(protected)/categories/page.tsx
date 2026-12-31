@@ -8,6 +8,8 @@ import {
   renameCategoryAction,
 } from "@/lib/admin-actions";
 
+export const instant = false;
+
 export default async function AdminCategoriesPage() {
   await requireAdmin();
 

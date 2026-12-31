@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/db";
-import { categories, posts, users } from "@/db/schema";
+import { categories, posts, postTags, tags, users } from "@/db/schema";
 import { requireAdmin, requireSession } from "@/lib/auth-guards";
 import { sanitizePostHtml } from "@/lib/sanitize";
 import { slugify } from "@/lib/slug";
@@ -64,20 +64,34 @@ export async function createPostAction(formData: FormData) {
   }
 
   const now = new Date();
-  await db.insert(posts).values({
-    title: parsed.data.title,
-    slug: finalSlug,
-    summary: parsed.data.summary,
-    body: sanitizePostHtml(parsed.data.body),
-    coverImageUrl: parsed.data.coverImageUrl || null,
-    categoryId: parsed.data.categoryId || null,
-    authorId: user.id,
-    status: parsed.data.status,
-    featured: parsed.data.featured,
-    publishedAt: parsed.data.status === "published" ? now : null,
-    createdAt: now,
-    updatedAt: now,
-  });
+  const [inserted] = await db
+    .insert(posts)
+    .values({
+      title: parsed.data.title,
+      slug: finalSlug,
+      summary: parsed.data.summary,
+      body: sanitizePostHtml(parsed.data.body),
+      coverImageUrl: parsed.data.coverImageUrl || null,
+      categoryId: parsed.data.categoryId || null,
+      authorId: user.id,
+      status: parsed.data.status,
+      featured: parsed.data.featured,
+      publishedAt: parsed.data.status === "published" ? now : null,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning({ id: posts.id });
+
+  const tagIds = formData
+    .getAll("tagIds")
+    .map(String)
+    .filter((id) => id.length > 0);
+  if (inserted && tagIds.length > 0) {
+    await db
+      .insert(postTags)
+      .values(tagIds.map((tagId) => ({ postId: inserted.id, tagId })))
+      .onConflictDoNothing();
+  }
 
   revalidatePath("/admin");
   revalidatePath("/");
@@ -137,6 +151,18 @@ export async function updatePostAction(postId: string, formData: FormData) {
       updatedAt: now,
     })
     .where(eq(posts.id, postId));
+
+  const tagIds = formData
+    .getAll("tagIds")
+    .map(String)
+    .filter((id) => id.length > 0);
+  await db.delete(postTags).where(eq(postTags.postId, postId));
+  if (tagIds.length > 0) {
+    await db
+      .insert(postTags)
+      .values(tagIds.map((tagId) => ({ postId, tagId })))
+      .onConflictDoNothing();
+  }
 
   revalidatePath("/admin");
   revalidatePath("/");
@@ -217,6 +243,53 @@ export async function deleteCategoryAction(categoryId: string) {
   await db.delete(categories).where(eq(categories.id, categoryId));
   revalidatePath("/admin/categories");
   revalidatePath("/");
+}
+
+// ---------- Admin-only: Tags ----------
+
+const tagSchema = z.object({
+  name: z.string().trim().min(2, "Tag name is required").max(60),
+});
+
+export async function createTagAction(formData: FormData) {
+  await requireAdmin();
+  const parsed = tagSchema.safeParse({ name: formData.get("name") });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message || "Invalid tag");
+  }
+
+  const slug = slugify(parsed.data.name);
+  if (!slug) throw new Error("Invalid tag name");
+
+  await db
+    .insert(tags)
+    .values({ name: parsed.data.name, slug })
+    .onConflictDoNothing({ target: tags.slug });
+
+  revalidatePath("/admin/tags");
+  revalidatePath("/admin/posts/new");
+}
+
+export async function renameTagAction(tagId: string, formData: FormData) {
+  await requireAdmin();
+  const parsed = tagSchema.safeParse({ name: formData.get("name") });
+  if (!parsed.success) {
+    throw new Error(parsed.error.issues[0]?.message || "Invalid tag");
+  }
+
+  const slug = slugify(parsed.data.name);
+  await db
+    .update(tags)
+    .set({ name: parsed.data.name, slug })
+    .where(eq(tags.id, tagId));
+
+  revalidatePath("/admin/tags");
+}
+
+export async function deleteTagAction(tagId: string) {
+  await requireAdmin();
+  await db.delete(tags).where(eq(tags.id, tagId));
+  revalidatePath("/admin/tags");
 }
 
 // ---------- Admin-only: Users ----------

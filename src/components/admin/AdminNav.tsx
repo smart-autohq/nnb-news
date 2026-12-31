@@ -41,6 +41,12 @@ export function AdminNav({ user }: { user: LiveSessionUser }) {
                   Categories
                 </Link>
                 <Link
+                  href="/admin/tags"
+                  className="text-neutral-800 hover:text-[#0047AB] transition-colors"
+                >
+                  Tags
+                </Link>
+                <Link
                   href="/admin/users"
                   className="text-neutral-800 hover:text-[#0047AB] transition-colors"
                 >

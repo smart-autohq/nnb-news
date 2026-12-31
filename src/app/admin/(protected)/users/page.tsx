@@ -8,6 +8,8 @@ import {
   updateUserRoleAction,
 } from "@/lib/admin-actions";
 
+export const instant = false;
+
 export default async function AdminUsersPage() {
   const { user: currentUser } = await requireAdmin();
 

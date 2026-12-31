@@ -1,0 +1,103 @@
+import Link from "next/link";
+import Image from "next/image";
+import { asc } from "drizzle-orm";
+import { db } from "@/db";
+import { categories } from "@/db/schema";
+
+export async function SiteHeader({ activeSlug }: { activeSlug?: string }) {
+  const allCategories = await db
+    .select({ id: categories.id, name: categories.name, slug: categories.slug })
+    .from(categories)
+    .orderBy(asc(categories.name));
+
+  const today = new Date().toLocaleDateString("en-NG", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  return (
+    <header className="bg-white border-b border-neutral-200 sticky top-0 z-40">
+      {/* Top thin utility strip */}
+      <div className="bg-neutral-950 text-white text-xs">
+        <div className="max-w-7xl mx-auto px-4 py-1.5 flex items-center justify-between gap-2">
+          <span>{today}</span>
+          <div className="flex items-center gap-4">
+            <Link href="/about" className="hover:text-neutral-300 transition-colors">
+              About
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Main white masthead with logo only (tagline is already in the logo) */}
+      <div className="bg-white">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-center sm:justify-between">
+          <Link href="/" className="inline-block">
+            <Image
+              src="/assets/logo.png"
+              alt="National News Broadcast"
+              width={280}
+              height={90}
+              className="h-14 sm:h-16 w-auto object-contain"
+              priority
+            />
+          </Link>
+        </div>
+      </div>
+
+      {/* Category navigation bar */}
+      <nav
+        aria-label="Primary categories"
+        className="bg-white border-t border-neutral-200 border-b-[3px] border-b-[#C40000]"
+      >
+        <div className="max-w-7xl mx-auto px-4 overflow-x-auto">
+          <ul className="flex items-center gap-1 sm:gap-2 py-0 whitespace-nowrap text-xs sm:text-sm font-bold uppercase tracking-wide">
+            <li>
+              <Link
+                href="/"
+                className={`inline-block px-3 py-3 border-b-2 transition-colors ${
+                  !activeSlug
+                    ? "text-[#C40000] border-[#C40000]"
+                    : "text-neutral-900 border-transparent hover:text-[#C40000]"
+                }`}
+              >
+                Home
+              </Link>
+            </li>
+            {allCategories.map((cat) => {
+              const active = activeSlug === cat.slug;
+              return (
+                <li key={cat.id}>
+                  <Link
+                    href={`/category/${cat.slug}`}
+                    className={`inline-block px-3 py-3 border-b-2 transition-colors ${
+                      active
+                        ? "text-[#0047AB] border-[#0047AB]"
+                        : "text-neutral-900 border-transparent hover:text-[#0047AB]"
+                    }`}
+                  >
+                    {cat.name}
+                  </Link>
+                </li>
+              );
+            })}
+            <li>
+              <Link
+                href="/about"
+                className={`inline-block px-3 py-3 border-b-2 transition-colors ${
+                  activeSlug === "__about__"
+                    ? "text-[#C40000] border-[#C40000]"
+                    : "text-neutral-900 border-transparent hover:text-[#C40000]"
+                }`}
+              >
+                About
+              </Link>
+            </li>
+          </ul>
+        </div>
+      </nav>
+    </header>
+  );
+}

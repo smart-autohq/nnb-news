@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { categories, posts } from "@/db/schema";
+import { categories, posts, postTags, tags } from "@/db/schema";
 import { requireSession } from "@/lib/auth-guards";
 import { updatePostAction } from "@/lib/admin-actions";
 import { PostForm } from "@/components/admin/PostForm";
+
+export const instant = false;
 
 export default async function EditPostPage({
   params,
@@ -24,10 +26,17 @@ export default async function EditPostPage({
     notFound();
   }
 
-  const allCategories = await db
-    .select({ id: categories.id, name: categories.name })
-    .from(categories)
-    .orderBy(asc(categories.name));
+  const [allCategories, allTags, existingTagRows] = await Promise.all([
+    db
+      .select({ id: categories.id, name: categories.name })
+      .from(categories)
+      .orderBy(asc(categories.name)),
+    db.select({ id: tags.id, name: tags.name }).from(tags).orderBy(asc(tags.name)),
+    db
+      .select({ tagId: postTags.tagId })
+      .from(postTags)
+      .where(eq(postTags.postId, post.id)),
+  ]);
 
   const boundUpdateAction = updatePostAction.bind(null, post.id);
 
@@ -42,6 +51,7 @@ export default async function EditPostPage({
 
       <PostForm
         categories={allCategories}
+        tags={allTags}
         initialValues={{
           title: post.title,
           slug: post.slug,
@@ -49,6 +59,7 @@ export default async function EditPostPage({
           body: post.body,
           coverImageUrl: post.coverImageUrl,
           categoryId: post.categoryId,
+          tagIds: existingTagRows.map((r) => r.tagId),
           status: post.status,
           featured: post.featured,
         }}

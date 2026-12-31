@@ -8,6 +8,8 @@ import {
   togglePostStatusAction,
 } from "@/lib/admin-actions";
 
+export const instant = false;
+
 export default async function AdminPostsPage({
   searchParams,
 }: {

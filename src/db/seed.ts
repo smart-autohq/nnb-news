@@ -25,34 +25,54 @@ const DEFAULT_CATEGORIES = [
   { name: "Opinion", slug: "opinion" },
 ];
 
+async function withRetry<T>(fn: () => Promise<T>, retries = 3): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) {
+        console.log(`Connection hiccup (attempt ${attempt}/${retries}), retrying...`);
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+    }
+  }
+  throw lastError;
+}
+
 async function seed() {
   console.log("Seeding categories...");
-  for (const cat of DEFAULT_CATEGORIES) {
-    await db
+  await withRetry(() =>
+    db
       .insert(schema.categories)
-      .values(cat)
-      .onConflictDoNothing({ target: schema.categories.slug });
-  }
+      .values(DEFAULT_CATEGORIES)
+      .onConflictDoNothing({ target: schema.categories.slug })
+  );
 
   const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   const adminName = process.env.SEED_ADMIN_NAME?.trim() || "Chief Editor";
 
   if (adminEmail && adminPassword) {
-    const existing = await db
-      .select({ id: schema.users.id })
-      .from(schema.users)
-      .where(eq(schema.users.email, adminEmail))
-      .limit(1);
+    const existing = await withRetry(() =>
+      db
+        .select({ id: schema.users.id })
+        .from(schema.users)
+        .where(eq(schema.users.email, adminEmail))
+        .limit(1)
+    );
 
     if (existing.length === 0) {
       const passwordHash = await bcrypt.hash(adminPassword, 12);
-      await db.insert(schema.users).values({
-        name: adminName,
-        email: adminEmail,
-        passwordHash,
-        role: "admin",
-      });
+      await withRetry(() =>
+        db.insert(schema.users).values({
+          name: adminName,
+          email: adminEmail,
+          passwordHash,
+          role: "admin",
+        })
+      );
       console.log(`Created admin user: ${adminEmail}`);
     } else {
       console.log(`Admin user already exists: ${adminEmail}`);

@@ -1,16 +1,21 @@
 import { asc } from "drizzle-orm";
 import { db } from "@/db";
-import { categories } from "@/db/schema";
+import { categories, tags } from "@/db/schema";
 import { requireSession } from "@/lib/auth-guards";
 import { createPostAction } from "@/lib/admin-actions";
 import { PostForm } from "@/components/admin/PostForm";
 
+export const instant = false;
+
 export default async function NewPostPage() {
   await requireSession();
-  const allCategories = await db
-    .select({ id: categories.id, name: categories.name })
-    .from(categories)
-    .orderBy(asc(categories.name));
+  const [allCategories, allTags] = await Promise.all([
+    db
+      .select({ id: categories.id, name: categories.name })
+      .from(categories)
+      .orderBy(asc(categories.name)),
+    db.select({ id: tags.id, name: tags.name }).from(tags).orderBy(asc(tags.name)),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -23,6 +28,7 @@ export default async function NewPostPage() {
 
       <PostForm
         categories={allCategories}
+        tags={allTags}
         action={createPostAction}
         submitLabel="Save Post"
       />
