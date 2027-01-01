@@ -9,14 +9,13 @@ export function SiteFooter() {
             National News Broadcast
           </h2>
           <p className="text-neutral-400 leading-relaxed">
-            Delivering verified news, public statements, and national updates
-            across Nigeria.
+            Published by [PUBLISHER].
           </p>
         </div>
 
         <div className="space-y-2">
           <h3 className="text-white font-bold uppercase tracking-wider text-xs">
-            Navigation
+            Information
           </h3>
           <ul className="space-y-1.5">
             <li>
@@ -29,23 +28,53 @@ export function SiteFooter() {
                 About Us
               </Link>
             </li>
+            <li>
+              <Link
+                href="/contact"
+                className="hover:text-white transition-colors"
+              >
+                Contact
+              </Link>
+            </li>
           </ul>
         </div>
 
         <div className="space-y-2">
           <h3 className="text-white font-bold uppercase tracking-wider text-xs">
-            Editorial
+            Policies
           </h3>
-          <p className="text-neutral-400">
-            Official updates and press communications published by the editorial
-            team.
-          </p>
+          <ul className="space-y-1.5">
+            <li>
+              <Link
+                href="/privacy-policy"
+                className="hover:text-white transition-colors"
+              >
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/terms-of-use"
+                className="hover:text-white transition-colors"
+              >
+                Terms of Use
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/corrections-policy"
+                className="hover:text-white transition-colors"
+              >
+                Corrections Policy
+              </Link>
+            </li>
+          </ul>
         </div>
       </div>
 
       <div className="border-t border-neutral-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 text-xs text-neutral-500 flex flex-wrap items-center justify-between gap-2">
-          <span>&copy; 2026 National News Broadcast. All rights reserved.</span>
+          <span>&copy; 2026 [PUBLISHER]. All rights reserved.</span>
         </div>
       </div>
     </footer>
